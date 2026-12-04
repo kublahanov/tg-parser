@@ -28,7 +28,7 @@ $stmt = $pdo->prepare("
         text IS NOT NULL
         AND text LIKE '%http%'
         -- AND chat_id = -1001432413295
-    -- LIMIT 100
+        -- LIMIT 100
 ");
 
 $stmt->execute();

@@ -5,4 +5,4 @@
 set -e
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
 
-docker compose -f docker-compose-web.yml exec -T parser php scripts/restore-history-status.php
+docker compose -f docker-compose-web.yml exec -T parser php scripts/maintenance/restore-history-status.php
