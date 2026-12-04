@@ -6,6 +6,7 @@ class TestCollector extends Collector
 {
     private PDO $db;
     private array $history;
+    public array $mediaDownloadFlags = [];
 
     public function __construct(PDO $db, array $history)
     {
@@ -29,7 +30,12 @@ class TestCollector extends Collector
     }
 
     protected function saveSenders(array $response): void {}
-    protected function processMedia($chatId, $messageId, $media) { return false; }
+    protected function processMedia($chatId, $messageId, $media, bool $downloadFile = true)
+    {
+        $this->mediaDownloadFlags[] = $downloadFile;
+
+        return false;
+    }
     protected function prepareForNextStep() {}
     protected function echo(string $message, string $type = null) {}
     protected function startSyncLog($chatId) { return 1; }
@@ -100,3 +106,45 @@ if ($counts !== [100, 100, 50, 0]) {
 }
 
 echo "sender cursor: OK\n";
+
+$db = new PDO('sqlite::memory:');
+$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$db->exec('CREATE TABLE messages (id INTEGER, chat_id INTEGER, PRIMARY KEY (id, chat_id))');
+
+$history = [
+    ['id' => 110, 'date' => 110],
+    ['id' => 109, 'date' => 109],
+    ['id' => 108, 'date' => 108, 'media' => ['_' => 'messageMediaPhoto']],
+    ['id' => 107, 'date' => 107],
+];
+
+$collector = new TestCollector($db, $history);
+$result = $collector->restoreMissingMessages(1, [108, 107]);
+
+if ($result !== ['added' => 2, 'unavailable' => []] || $collector->mediaDownloadFlags !== [false]) {
+    throw new RuntimeException('History recovery did not save metadata without downloading media.');
+}
+
+echo "history recovery: OK\n";
+
+$db = new PDO('sqlite::memory:');
+$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$db->exec('CREATE TABLE chats (id INTEGER PRIMARY KEY, title TEXT, is_old_uploaded INTEGER)');
+$db->exec('CREATE TABLE messages (id INTEGER, chat_id INTEGER, PRIMARY KEY (id, chat_id))');
+$db->exec("INSERT INTO chats VALUES (1, 'test', 1)");
+$db->exec('INSERT INTO messages VALUES (1, 1)');
+
+$history = [
+    ['id' => 3, 'date' => 3, 'media' => ['_' => 'messageMediaPhoto']],
+    ['id' => 2, 'date' => 2],
+    ['id' => 1, 'date' => 1],
+];
+
+$collector = new TestCollector($db, $history);
+$result = $collector->syncChat(1, false);
+
+if ($result['messages_added'] !== 2 || $collector->mediaDownloadFlags !== [false]) {
+    throw new RuntimeException('Metadata-only synchronization attempted a media download.');
+}
+
+echo "metadata-only sync: OK\n";
