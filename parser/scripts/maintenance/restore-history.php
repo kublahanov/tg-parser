@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 
-require_once __DIR__ . '/../src/Collector.php';
+require_once __DIR__ . '/../../src/Collector.php';
 
 function saveRecoveryState(string $path, array $state): void
 {
@@ -30,7 +30,7 @@ $db = [
 
 try {
     $collector = new Collector($db, getenv('API_URL') ?: 'http://api:9503/api');
-    $directory = __DIR__ . '/../var/history-audit';
+    $directory = __DIR__ . '/../../var/history-audit';
 
     $paths = isset($options['chat'])
         ? [$directory . '/' . (int) $options['chat'] . '.jsonl']

@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 
-$directory = __DIR__ . '/../var/history-audit';
+$directory = __DIR__ . '/../../var/history-audit';
 $paths = glob($directory . '/*.jsonl');
 
 if (!$paths) {
