@@ -4,6 +4,7 @@
 
 # По умолчанию синхронизируются все активные чаты.
 # Один чат: bash .local/commands/sync.sh --chat=-1001432413295
+# Только сообщения и сведения о медиа: bash .local/commands/sync.sh --no-media
 
 set -e
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1

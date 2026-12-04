@@ -191,7 +191,7 @@ class Collector
      * @return int[]
      * @throws Exception
      */
-    public function syncChat($chatId)
+    public function syncChat($chatId, bool $downloadMedia = true)
     {
         $stmt = $this->pdo->prepare("SELECT id, title, is_old_uploaded FROM chats WHERE id = ?");
         $stmt->execute([$chatId]);
@@ -266,7 +266,9 @@ class Collector
                         $messagesAdded++;
                     }
 
-                    if (isset($msg['media']) && $this->processMedia($chatId, $msg['id'], $msg['media'])) {
+                    if (isset($msg['media'])
+                        && $this->processMedia($chatId, $msg['id'], $msg['media'], $downloadMedia)
+                    ) {
                         $mediaDownloaded++;
                     }
                 }
@@ -543,6 +545,61 @@ class Collector
     }
 
     /**
+     * Восстанавливает сообщения из одной страницы сверки без скачивания файлов.
+     */
+    public function restoreMissingMessages(int $chatId, array $messageIds): array
+    {
+        $messageIds = array_values(array_unique(array_map('intval', $messageIds)));
+
+        if (!$messageIds) {
+            return ['added' => 0, 'unavailable' => []];
+        }
+
+        $response = $this->apiRequest('messages.getHistory', [
+            'peer' => $chatId,
+            'limit' => self::MESSAGE_LIMIT,
+            'offset_id' => max($messageIds) + 1,
+        ]);
+
+        $expected = array_fill_keys($messageIds, true);
+        $found = [];
+
+        foreach ($response['messages'] ?? [] as $message) {
+            $id = (int) ($message['id'] ?? 0);
+
+            if (isset($expected[$id]) && isset($message['date']) && ($message['_'] ?? '') !== 'messageEmpty') {
+                $found[$id] = $message;
+            }
+        }
+
+        $unavailable = array_values(array_diff($messageIds, array_keys($found)));
+        $added = 0;
+        $this->pdo->beginTransaction();
+
+        try {
+            $this->saveSenders($response);
+
+            foreach ($found as $message) {
+                if ($this->saveMessage($chatId, $message)) {
+                    $added++;
+                }
+
+                if (isset($message['media'])) {
+                    $this->processMedia($chatId, $message['id'], $message['media'], false);
+                }
+            }
+
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+
+            throw $e;
+        }
+
+        return ['added' => $added, 'unavailable' => $unavailable];
+    }
+
+    /**
      * Сохранение сообщения.
      *
      * @param $chatId
@@ -649,7 +706,7 @@ class Collector
      * @param $media
      * @return bool
      */
-    protected function processMedia($chatId, $messageId, $media)
+    protected function processMedia($chatId, $messageId, $media, bool $downloadFile = true)
     {
         $mediaType = $this->detectMediaType($media);
 
@@ -673,7 +730,7 @@ class Collector
         $existing = $existingStmt->fetch();
 
         if ($existing) {
-            if (!in_array($mediaType, $downloadableTypes, true)) {
+            if (!$downloadFile || !in_array($mediaType, $downloadableTypes, true)) {
                 return false;
             }
 
@@ -729,7 +786,7 @@ class Collector
 
         $mediaId = $this->pdo->lastInsertId();
 
-        return in_array($mediaType, $downloadableTypes, true)
+        return $downloadFile && in_array($mediaType, $downloadableTypes, true)
             ? $this->downloadMedia($mediaId, $media)
             : false;
     }

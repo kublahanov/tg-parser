@@ -3,7 +3,7 @@
 
 require_once __DIR__ . '/../src/Collector.php';
 
-$options = getopt('', ['chat:']);
+$options = getopt('', ['chat:', 'no-media']);
 
 $config = [
     'db' => [
@@ -40,6 +40,10 @@ try {
 
     echo "Найдено чатов: " . count($chats) . ".\n";
 
+    if (isset($options['no-media'])) {
+        echo "Режим без скачивания медиа: сообщения и сведения о файлах будут сохранены.\n";
+    }
+
     foreach ($chats as $chat) {
         echo "- чат \"{$chat['title']}\" (ID: {$chat['id']})\n";
     }
@@ -48,7 +52,7 @@ try {
 
     foreach ($chats as $chat) {
         try {
-            $collector->syncChat($chat['id']);
+            $collector->syncChat($chat['id'], !isset($options['no-media']));
 
             if ($chat['peer_type'] === 'supergroup' && (bool) $chat['is_forum']) {
                 $collector->syncForumTopics($chat['id']);
