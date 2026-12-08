@@ -5,36 +5,36 @@
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 MEDIA_DIR="$PROJECT_DIR/media"
 
-echo "🔧 Clearing media directory: $MEDIA_DIR"
-echo "📁 Project root: $PROJECT_DIR"
-echo "👤 Current user: $(whoami):$(id -gn)"
+echo "🔧 Очистка каталога медиа: $MEDIA_DIR"
+echo "📁 Корень проекта: $PROJECT_DIR"
+echo "👤 Текущий пользователь: $(whoami):$(id -gn)"
 
 # Проверка существования папки media
 if [[ ! -d "$MEDIA_DIR" ]]; then
-    echo "❌ Directory $MEDIA_DIR does not exist."
+    echo "❌ Каталог $MEDIA_DIR не существует."
     exit 1
 fi
 
 # Вывод содержимого для подтверждения
 echo
-echo "📦 Contents of $MEDIA_DIR:"
+echo "📦 Содержимое $MEDIA_DIR:"
 find "$MEDIA_DIR" -mindepth 1 -exec basename {} \; | sed 's/^/   📄 /'
 echo
 
 # Подтверждение удаления
-read -p "⚠️  Continue? (y/n): " -n 1 -r
+read -p "⚠️  Продолжить? (y/n): " -n 1 -r
 echo
 if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-    echo "👋 Cancelled by user."
+    echo "👋 Отменено пользователем."
     exit 0
 fi
 
 # Смена владельца на текущего пользователя
-echo "🔄 Changing ownership of $MEDIA_DIR to $(whoami):$(id -gn)..."
-sudo chown -R "$(whoami):$(id -gn)" "$MEDIA_DIR" || { echo "❌ Failed to change ownership."; exit 1; }
+echo "🔄 Меняем владельца $MEDIA_DIR на $(whoami):$(id -gn)..."
+sudo chown -R "$(whoami):$(id -gn)" "$MEDIA_DIR" || { echo "❌ Не удалось изменить владельца."; exit 1; }
 
 # Удаление всего, кроме .gitkeep
-echo "🗑️ Removing all files and directories except .gitkeep..."
-find "$MEDIA_DIR" -mindepth 1 ! -name '.gitkeep' -exec rm -rf {} + && echo "✅ Cleared!" || { echo "❌ Failed to remove files."; exit 1; }
+echo "🗑️ Удаляем все файлы и каталоги, кроме .gitkeep..."
+find "$MEDIA_DIR" -mindepth 1 ! -name '.gitkeep' -exec rm -rf {} + && echo "✅ Очищено!" || { echo "❌ Не удалось удалить файлы."; exit 1; }
 
-echo "✨ Media directory cleaned successfully."
+echo "✨ Каталог медиа успешно очищен."

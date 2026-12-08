@@ -84,7 +84,7 @@ class Collector
             // Альтернативный формат для каналов
             $chatTgData = [
                 'id' => $chatInfo['response']['channel_id'],
-                'title' => $chatInfo['response']['Chat']['title'] ?? 'Unknown',
+                'title' => $chatInfo['response']['Chat']['title'] ?? 'Неизвестный чат',
                 'username' => $chatInfo['response']['Chat']['username'] ?? null,
                 'broadcast' => true,
             ];
@@ -128,7 +128,7 @@ class Collector
                 $chatTgData['id'],
                 $peerType,
                 $chatTgData['username'] ?? null,
-                $chatTgData['title'] ?? 'Unknown',
+                $chatTgData['title'] ?? 'Неизвестный чат',
                 $chatTgData['about'] ?? null,
                 (int) ($chatTgData['forum'] ?? false),
             ]);
@@ -169,7 +169,7 @@ class Collector
         ");
 
         $stmt->execute([
-            $chatTgData['title'] ?? 'Unknown',
+            $chatTgData['title'] ?? 'Неизвестный чат',
             $chatTgData['username'] ?? null,
             $chatTgData['about'] ?? null,
             isset($chatTgData['forum']) ? (int) $chatTgData['forum'] : null,

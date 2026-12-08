@@ -128,7 +128,7 @@ return function (App $app) {
                 $response,
                 [
                     'success' => false,
-                    'error' => 'Chat not found',
+                    'error' => 'Чат не найден',
                 ],
                 404
             );
@@ -304,7 +304,7 @@ return function (App $app) {
                 $response,
                 [
                     'success' => false,
-                    'error' => 'Search query too short',
+                    'error' => 'Слишком короткий поисковый запрос',
                 ],
                 400
             );
@@ -403,7 +403,7 @@ return function (App $app) {
                 $response,
                 [
                     'success' => false,
-                    'error' => 'Message not found',
+                    'error' => 'Сообщение не найдено',
                 ],
                 404
             );

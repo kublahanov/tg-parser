@@ -3,7 +3,7 @@
 # Скрипт для запуска стека в фоновом режиме
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit
-echo "🚀  Running from: $(pwd)"
+echo "🚀  Запуск из каталога: $(pwd)"
 
 # Функция проверки свободного порта
 is_port_free() {
@@ -20,6 +20,6 @@ done
 echo "Используем порт: $PORT"
 
 # Запускаем docker-compose с переменной окружения
-WEB_PORT=$PORT docker compose -f ../docker-compose-web.yml up -d && echo "✅ Success!" || echo "❌ Failed!"
+WEB_PORT=$PORT docker compose -f ../docker-compose-web.yml up -d && echo "✅ Успешно!" || echo "❌ Не удалось запустить!"
 
-echo "Web интерфейс доступен на http://localhost:$PORT"
+echo "Веб-интерфейс доступен на http://localhost:$PORT"

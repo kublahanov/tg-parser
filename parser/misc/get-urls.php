@@ -96,12 +96,13 @@ if (empty($result)) {
     exit;
 }
 
-$headers = ['ID', 'URL', 'Count'];
+$headers = ['ID', 'URL', 'Количество'];
 
 // Определяем ширину колонок
 $idWidth = max(strlen($headers[0]), ...array_map('mb_strlen', array_column($result, 'id')));
 $domainWidth = max(strlen($headers[1]), ...array_map('mb_strlen', array_column($result, 'domain')));
-$countWidth = max(strlen($headers[2]), ...array_map('mb_strlen', array_column($result, 'count')));
+$countWidth = max(mb_strlen($headers[2]), ...array_map('mb_strlen', array_column($result, 'count')));
+$countHeader = $headers[2] . str_repeat(' ', $countWidth - mb_strlen($headers[2]));
 
 // Верхняя граница
 echo "┌" . str_repeat("─", $idWidth + 2)
@@ -110,8 +111,8 @@ echo "┌" . str_repeat("─", $idWidth + 2)
 
 // Заголовок
 printf(
-    "│ %{$idWidth}s │ %{$domainWidth}s │ %{$countWidth}s │\n",
-    'ID', 'URL', 'Count'
+    "│ %{$idWidth}s │ %{$domainWidth}s │ %s │\n",
+    'ID', 'URL', $countHeader
 );
 
 // Разделитель
