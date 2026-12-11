@@ -151,17 +151,22 @@ return function (App $app) {
 
         $sql = "
             SELECT
-                COUNT(*) as messages_count,
-                COUNT(CASE WHEN has_media = 1 THEN 1 END) as media_count,
-                MIN(date) as first_message,
-                MAX(date) as last_message,
-                DATEDIFF(MAX(date), MIN(date)) as days_span
-            FROM messages
-            WHERE chat_id = ?
+                stats.messages_count,
+                stats.media_count,
+                stats.first_message,
+                stats.last_message,
+                DATEDIFF(stats.last_message, stats.first_message) AS days_span
+            FROM (
+                SELECT
+                    (SELECT COUNT(*) FROM messages WHERE chat_id = ?) AS messages_count,
+                    (SELECT COUNT(*) FROM messages WHERE chat_id = ? AND has_media = 1) AS media_count,
+                    (SELECT MIN(date) FROM messages WHERE chat_id = ?) AS first_message,
+                    (SELECT MAX(date) FROM messages WHERE chat_id = ?) AS last_message
+            ) AS stats
         ";
 
         $stmt = $pdo->prepare($sql);
-        $stmt->execute([$args['id']]);
+        $stmt->execute(array_fill(0, 4, $args['id']));
         $stats = $stmt->fetch();
 
         return $jsonResponse(
@@ -195,7 +200,7 @@ return function (App $app) {
         $countParams = [$id];
 
         if ($topic > 0) {
-            $countSql .= " AND COALESCE(m.topic_id, 0) = ?";
+            $countSql .= " AND m.topic_id = ?";
             $countParams[] = $topic;
         }
 
@@ -239,7 +244,7 @@ return function (App $app) {
         $params = [$id];
 
         if ($topic > 0) {
-            $sql .= " AND COALESCE(m.topic_id, 0) = ?";
+            $sql .= " AND m.topic_id = ?";
             $params[] = $topic;
         }
 
@@ -331,21 +336,13 @@ return function (App $app) {
                 AND m.text LIKE :search
         ";
 
-        $countSql = str_replace(
-            "
-                SELECT
-                    m.*,
-                    (
-                        SELECT COUNT(*)
-                        FROM media
-                        WHERE
-                            message_chat_id = m.chat_id
-                            AND message_id = m.id
-                    ) as media_count
-            ",
-            "SELECT COUNT(*)",
-            $sql
-        );
+        $countSql = "
+            SELECT COUNT(*)
+            FROM messages m
+            WHERE
+                m.chat_id = :chatId
+                AND m.text LIKE :search
+        ";
 
         $stmt = $pdo->prepare($countSql);
         $stmt->bindValue(':chatId', $args['id']);
@@ -531,6 +528,10 @@ return function (App $app) {
         $page = max(1, (int) ($request->getQueryParams()['page'] ?? 1));
         $perPage = 50;
         $offset = ($page - 1) * $perPage;
+        $topicId = (int) $args['topicId'];
+        $topicCondition = $topicId > 0
+            ? 'm.topic_id = ?'
+            : 'COALESCE(m.topic_id, 0) = ?';
 
         // Используем позиционные параметры для WHERE
         $sql = "
@@ -546,33 +547,25 @@ return function (App $app) {
             FROM messages m
             WHERE
                 m.chat_id = ?
-                AND COALESCE(m.topic_id, 0) = ?
+                AND $topicCondition
         ";
 
-        $countSql = str_replace(
-            "
-                SELECT
-                    m.*,
-                    (
-                        SELECT COUNT(*)
-                        FROM media
-                        WHERE
-                            message_chat_id = m.chat_id
-                            AND message_id = m.id
-                    ) as media_count
-            ",
-            "SELECT COUNT(*)",
-            $sql
-        );
+        $countSql = "
+            SELECT COUNT(*)
+            FROM messages m
+            WHERE
+                m.chat_id = ?
+                AND $topicCondition
+        ";
 
         $stmt = $pdo->prepare($countSql);
-        $stmt->execute([$args['chatId'], $args['topicId']]);
+        $stmt->execute([$args['chatId'], $topicId]);
         $total = (int) $stmt->fetchColumn();
 
         // LIMIT и OFFSET вставляем напрямую (безопасно, так как числа)
         $sql .= " ORDER BY m.date DESC LIMIT " . (int) $perPage . " OFFSET " . (int) $offset;
         $stmt = $pdo->prepare($sql);
-        $stmt->execute([$args['chatId'], $args['topicId']]); // Только два параметра
+        $stmt->execute([$args['chatId'], $topicId]); // Только два параметра
         $messages = $stmt->fetchAll();
 
         return $jsonResponse($response, [
